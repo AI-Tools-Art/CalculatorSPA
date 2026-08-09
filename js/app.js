@@ -49,6 +49,28 @@ function updateShift() {
   document.querySelector('#keypad').classList.toggle('shift-active', state.shift);
 }
 
+// 历史回溯：∧ 取更旧、∨ 取更新。null 表示未进入回溯。
+function recallUp() {
+  const hist = store.history;
+  if (!hist.length) { showToast('无历史记录'); return; }
+  const next = state.recall === null ? 0 : state.recall + 1;
+  if (next >= hist.length) { showToast('已是更早记录'); return; }
+  state.recall = next;
+  editor.setAtoms(hist[next].atoms);
+  resultEl.textContent = '= ' + hist[next].display;
+  resultEl.classList.remove('error');
+}
+function recallDown() {
+  if (state.recall === null) return; // 未在回溯中：∨ 不做破坏
+  const hist = store.history;
+  const next = state.recall - 1;
+  if (next < 0) { state.resetRecall(); editor.clear(); resultEl.textContent = ''; return; }
+  state.recall = next;
+  editor.setAtoms(hist[next].atoms);
+  resultEl.textContent = '= ' + hist[next].display;
+  resultEl.classList.remove('error');
+}
+
 function injectShiftLabels() {
   for (const [id, act] of Object.entries(SHIFT_ACTIONS)) {
     if (!act.label) continue;
@@ -102,7 +124,7 @@ function openHistory() {
     e.textContent = item.atoms.map(showAtom).join('');
     const res = document.createElement('div'); res.className = 'h-res'; res.textContent = '= ' + item.display;
     li.append(e, res);
-    li.addEventListener('click', () => { editor.setAtoms(item.atoms); panel.hidden = true; render(); });
+    li.addEventListener('click', () => { editor.setAtoms(item.atoms); state.resetRecall(); panel.hidden = true; render(); });
     list.appendChild(li);
   }
   panel.hidden = false;
@@ -154,23 +176,26 @@ function dispatch(id) {
   if (INSERT_KINDS.has(action.kind)) {
     execAction(action);
     state.clearShift(); updateShift();
+    state.resetRecall(); // 任意插入都会退出回溯，下次 ∧ 从最新开始
     render();
     return;
   }
 
   switch (action.kind) {
-    case 'backspace': editor.backspace(); break;
-    case 'clear': editor.clear(); resultEl.textContent = ''; resultEl.classList.remove('error'); break;
+    case 'backspace': editor.backspace(); state.resetRecall(); break;
+    case 'clear': editor.clear(); resultEl.textContent = ''; resultEl.classList.remove('error'); state.resetRecall(); break;
     case 'left': editor.moveLeft(); break;
     case 'right': editor.moveRight(); break;
-    case 'undo': editor.undo(); break;
-    case 'redo': editor.redo(); break;
-    case 'equals': doEquals(); break;
+    case 'undo': editor.undo(); state.resetRecall(); break;
+    case 'redo': editor.redo(); state.resetRecall(); break;
+    case 'equals': doEquals(); state.resetRecall(); break;
     case 'toggleAngle': state.toggleAngleMode(); updateBadge(); return;
     case 'toggleShift': state.toggleShift(); updateShift(); return;
     case 'history': openHistory(); return;
     case 'math': openMath(); return;
     case 'sto': doSto(); return;
+    case 'historyUp': recallUp(); updateShift(); render(); return;
+    case 'historyDown': recallDown(); updateShift(); render(); return;
     case 'placeholder': showToast('该功能暂未开放'); return;
   }
   state.clearShift(); updateShift();

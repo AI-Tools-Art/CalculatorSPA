@@ -23,8 +23,8 @@ export const ACTIONS = {
   history: { kind: 'history' }, sto: { kind: 'sto' },
   varX: { kind: 'atom', payload: 'X' },
   math: { kind: 'math' },
-  // 占位
-  mathUp: { kind: 'placeholder' }, mathDown: { kind: 'placeholder' },
+  // MATH 上下两键：历史回溯（∧ 取更旧、∨ 取更新）
+  mathUp: { kind: 'historyUp' }, mathDown: { kind: 'historyDown' },
   fxs: { kind: 'placeholder' },
   grp: { kind: 'placeholder' }, comma: { kind: 'placeholder' },
   eng: { kind: 'placeholder' },
@@ -52,4 +52,5 @@ export const KEYBOARD = {
   '(': 'lparen', ')': 'rparen', '%': 'percent',
   'Enter': 'equals', '=': 'equals', 'Backspace': 'back',
   'ArrowLeft': 'left', 'ArrowRight': 'right', 'Escape': 'ac',
+  'ArrowUp': 'mathUp', 'ArrowDown': 'mathDown',
 };
