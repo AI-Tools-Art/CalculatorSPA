@@ -16,6 +16,7 @@
   import { ACTIONS, SHIFT_ACTIONS, KEYBOARD } from '../js/keymap.js';
   import { MATH_CATALOG } from '../js/mathmenu.js';
   import { buildTape } from '../js/tape.js';
+  import { KeypadTouchTracker, pointInRect, MAX_TAP_MOVE } from '../js/touch.js';
   import { LOCALES, getLocale, setLocale, cycleLocale, getLocaleMeta, t } from '../js/i18n.js';
   import { shouldShowBanner, shouldReloadAfterUpdate, shouldShowBannerForWaiting } from '../js/update.js';
 
@@ -819,6 +820,101 @@
   test('shouldShowBannerForWaiting: 有 waiting 但无 controller(首次安装) → false', () => {
     // 首次安装没有旧 controller，不该把"首次安装的 waiting"误判为更新提示。
     assertEqual(shouldShowBannerForWaiting(true, false), false);
+  });
+
+  // ---- KeypadTouchTracker (iOS Home-swipe misfire prevention + multi-touch) ----
+  const rectEE = { left: 156, right: 234, top: 760, bottom: 816 };
+  const rect2  = { left: 156, right: 234, top: 703, bottom: 759 };
+  const rect4  = { left: 0,   right: 77,  top: 646, bottom: 702 };
+  const rectAdd = { left: 235, right: 312, top: 646, bottom: 702 };
+  const btnEE = { dataset: { id: 'eex' } };
+  const btn2  = { dataset: { id: '2' } };
+  const btn4  = { dataset: { id: '4' } };
+  const btnAdd = { dataset: { id: 'add' } };
+
+  test('KeypadTouchTracker: 正常轻点 EE 触发 eex', () => {
+    const tr = new KeypadTouchTracker();
+    tr.start(1, 'eex', btnEE, 195, 790);
+    assertEqual(tr.isPressed(btnEE), true);
+    const res = tr.end(1, 197, 788, btnEE, rectEE);
+    assertEqual(res.fire, true);
+    assertEqual(res.keyId, 'eex');
+    assertEqual(tr.isPressed(btnEE), false);
+  });
+  test('KeypadTouchTracker: iOS 底部上滑被 touchcancel 接管 → 不触发 EE', () => {
+    const tr = new KeypadTouchTracker();
+    tr.start(1, 'eex', btnEE, 195, 812);
+    const cancelled = tr.cancel(1);
+    assertEqual(cancelled, btnEE);
+    assertEqual(tr.isPressed(btnEE), false);
+    assertEqual(tr.end(1, 195, 812, btnEE, rectEE), null);
+  });
+  test('KeypadTouchTracker: 底部上滑超过阈值(即使发出 touchend) → 不触发 EE', () => {
+    const tr = new KeypadTouchTracker();
+    tr.start(1, 'eex', btnEE, 195, 812);
+    // 上移超过 MAX_TAP_MOVE，即使仍落在 EE 矩形内也视为滑动取消
+    const cancelled = tr.move(1, 195, 812 - (MAX_TAP_MOVE + 2), btnEE, rectEE);
+    assertEqual(cancelled, btnEE);
+    assertEqual(tr.isPressed(btnEE), false);
+    // 即使之后又滑回原位抬手也不触发
+    assertEqual(tr.end(1, 195, 812, btnEE, rectEE), null);
+  });
+  test('KeypadTouchTracker: 从 EE 滑到上方键 2 后抬手 → 不触发', () => {
+    const tr = new KeypadTouchTracker();
+    tr.start(1, 'eex', btnEE, 195, 765);
+    const res = tr.end(1, 195, 755, btn2, rectEE);
+    assertEqual(res.fire, false);
+  });
+  test('KeypadTouchTracker: App 切后台 clearAll() 清空待触发触摸 → 回到前台不误触', () => {
+    const tr = new KeypadTouchTracker();
+    tr.start(1, 'eex', btnEE, 195, 810);
+    const cleared = tr.clearAll();
+    assertEqual(cleared.length, 1);
+    assertEqual(cleared[0], btnEE);
+    assertEqual(tr.isPressed(btnEE), false);
+    assertEqual(tr.end(1, 195, 810, btnEE, rectEE), null);
+  });
+  test('KeypadTouchTracker: 抬手落在 1px 网格缝隙(容差内且不在别键上) → 仍触发原键', () => {
+    const tr = new KeypadTouchTracker();
+    tr.start(1, '4', btn4, 76, 670);
+    const res = tr.end(1, 78, 670, null, rect4); // 距右沿 1px，在 GAP_SLOP=2 内
+    assertEqual(res.fire, true);
+    assertEqual(res.keyId, '4');
+  });
+  test('KeypadTouchTracker: 抬手落在键外(超容差) → 不触发', () => {
+    const tr = new KeypadTouchTracker();
+    tr.start(1, '4', btn4, 76, 670);
+    const res = tr.end(1, 85, 670, null, rect4);
+    assertEqual(res.fire, false);
+  });
+  test('KeypadTouchTracker: 双指重叠速按(4 与 + 同时按下)各自独立触发，互不覆盖', () => {
+    const tr = new KeypadTouchTracker();
+    tr.start(-101, '4', btn4, 40, 670);         // 负数 identifier 模拟 iOS
+    tr.start(-102, 'add', btnAdd, 270, 670);    // 第 2 指在第 1 指抬起前落下
+    assertEqual(tr.isPressed(btn4), true);
+    assertEqual(tr.isPressed(btnAdd), true);
+    const r1 = tr.end(-101, 42, 669, btn4, rect4);
+    assertEqual(r1.fire, true); assertEqual(r1.keyId, '4');
+    assertEqual(tr.isPressed(btn4), false);
+    assertEqual(tr.isPressed(btnAdd), true);
+    const r2 = tr.end(-102, 271, 671, btnAdd, rectAdd);
+    assertEqual(r2.fire, true); assertEqual(r2.keyId, 'add');
+    assertEqual(tr.isPressed(btnAdd), false);
+  });
+  test('KeypadTouchTracker: 同键双指按下时 isPressed 仅在全抬起后归 false', () => {
+    const tr = new KeypadTouchTracker();
+    tr.start(1, '4', btn4, 30, 670);
+    tr.start(2, '4', btn4, 50, 670);
+    tr.cancel(1);
+    assertEqual(tr.isPressed(btn4), true);
+    tr.cancel(2);
+    assertEqual(tr.isPressed(btn4), false);
+  });
+  test('pointInRect: 边界与容差判定', () => {
+    assertEqual(pointInRect(156, 760, rectEE, 0), true);
+    assertEqual(pointInRect(154, 760, rectEE, 2), true);
+    assertEqual(pointInRect(153, 760, rectEE, 2), false);
+    assertEqual(pointInRect(195, 790, null, 2), false);
   });
 
   runAll();

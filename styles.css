@@ -9,7 +9,8 @@
 html, body { height: 100%; background: var(--bg); color: var(--text);
   font-family: -apple-system, system-ui, sans-serif; overflow: hidden; }
 #calc { display: flex; flex-direction: column; height: 100vh;
-  max-width: 480px; margin: 0 auto; position: relative; }
+  max-width: 480px; margin: 0 auto; position: relative;
+  padding-bottom: env(safe-area-inset-bottom, 0px); }
 
 #statusbar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; }
 .badge { background: var(--blue); color: #fff; font-size: 12px; font-weight: 700;
@@ -109,6 +110,19 @@ html, body { height: 100%; background: var(--bg); color: var(--text);
 /* Shift active state: highlight keys that have a second function */
 #keypad.shift-active .key.has-shift { background: #2a2410; }
 #keypad.shift-active .key.has-shift .second { color: #ffd633; font-weight: 700; }
+/* Touch press highlight (touchstart calls preventDefault(), which suppresses
+   iOS :active; background-color preserves the history key's icon image). */
+.key.pressed, #keypad.shift-active .key.has-shift.pressed { background-color: #333; }
+
+/* Standalone PWA (iOS Home Screen): lift bottom-row keys (incl. centered EE)
+   above the Home Indicator swipe-up zone with a pure-black buffer. Without
+   viewport-fit=cover, env(safe-area-inset-bottom) can evaluate to 0px even
+   though the Home Indicator overlays the bottom edge. */
+@media (display-mode: standalone) {
+  #calc { padding-bottom: max(24px, env(safe-area-inset-bottom, 0px)); }
+  #keypad { padding-bottom: 1px; }
+  #update-banner { bottom: max(24px, env(safe-area-inset-bottom, 0px)); }
+}
 
 /* MATH panel (reuses the former history-panel overlay visual) */
 #math-panel { position: absolute; inset: 0; background: rgba(0,0,0,.96); z-index: 10;

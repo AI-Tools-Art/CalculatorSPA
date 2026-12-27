@@ -6,6 +6,7 @@ import { evaluate } from './engine.js';
 import { ACTIONS, SHIFT_ACTIONS, KEYBOARD } from './keymap.js';
 import { MATH_CATALOG } from './mathmenu.js';
 import { buildTape } from './tape.js';
+import { KeypadTouchTracker } from './touch.js';
 import { t, cycleLocale, getLocaleMeta } from './i18n.js';
 import { initUpdater, refreshUpdateBanner } from './update.js';
 
@@ -406,39 +407,91 @@ function dispatch(id) {
 }
 
 // Button clicks
-// Keypad input: register on touchstart AND call preventDefault().
+// Keypad input: preventDefault() on touchstart, track each finger by
+// touch.identifier, and dispatch on touchend.
 //
 //  1. Root cause of fast-tap drops: on iOS, when the app is installed to the
 //     Home Screen (standalone PWA), a rapid double-tap makes the OS double-tap
 //     zoom gesture recognizer defer/suppress the SECOND pointerdown/touchstart
 //     (WebKit bug 246313). Pressing 4+4+4+… therefore drops keys, showing up as
-//     `44` (a lost +) or `++` (a lost 4). It never happens in a normal Safari
-//     tab or with a physical keyboard. preventDefault() on touchstart tells
-//     WebKit the touch is not part of a browser gesture, so the recognizer no
-//     longer defers it and every tap is delivered. (touch-action: none on the
-//     keys backs this up.)
-//  2. touchstart is the lowest-level touch event and each new finger fires its
-//     own touchstart with its own changedTouches entry, so overlapping taps
-//     cannot clobber one another (unlike a single shared pressed-key slot).
-//  3. `click` is synthesized after touchend with throttling/dedup that also
-//     drops rapid taps, so it is not used.
+//     `44` (a lost +) or `++` (a lost 4). preventDefault() on touchstart tells
+//     WebKit the touch is not part of a browser gesture, so every tap is
+//     delivered. (touch-action: none on the keys backs this up.)
+//  2. Why touchend instead of touchstart: swiping up from the bottom of an
+//     iPhone to return to the Home Screen touches the bottom-center key
+//     (EE -> ×10^) and fires touchstart BEFORE iOS's system Home gesture takes
+//     over and sends touchcancel. Dispatching on touchend (only when not
+//     cancelled, not swiped beyond MAX_TAP_MOVE, and lifted on the same key)
+//     eliminates that misfire completely, while per-touch identifier tracking
+//     keeps overlapping multi-finger taps independent (no single-slot clobber).
+//  3. `click` is synthesized after touchend with throttling/dedup that drops
+//     rapid taps, so it is not used.
 //
 // Mouse and pen emit no touchstart; keep pointerdown for them, skipping
 // pointerType 'touch' so a finger tap is not registered twice.
 const keypadEl = document.querySelector('#keypad');
 const keyBtnFor = (el) => (el && el.closest ? el.closest('button[data-id]') : null);
+const touchTracker = new KeypadTouchTracker();
+const syncPressed = (btn) => { if (btn) btn.classList.toggle('pressed', touchTracker.isPressed(btn)); };
 
 keypadEl.addEventListener('touchstart', (e) => {
   e.preventDefault();                    // defeat iOS double-tap gesture deferral
   for (const touch of e.changedTouches) {
     const btn = keyBtnFor(touch.target)
       || keyBtnFor(document.elementFromPoint(touch.clientX, touch.clientY));
-    if (btn) dispatch(btn.dataset.id);
+    const prevBtn = touchTracker.start(touch.identifier, btn?.dataset.id, btn, touch.clientX, touch.clientY);
+    if (prevBtn && prevBtn !== btn) syncPressed(prevBtn);
+    if (btn) syncPressed(btn);
   }
 }, { passive: false });
 
+keypadEl.addEventListener('touchmove', (e) => {
+  for (const touch of e.changedTouches) {
+    const rec = touchTracker.get(touch.identifier);
+    if (!rec) continue;
+    const curBtn = keyBtnFor(document.elementFromPoint(touch.clientX, touch.clientY));
+    const cancelledBtn = touchTracker.move(
+      touch.identifier, touch.clientX, touch.clientY, curBtn, rec.btn.getBoundingClientRect()
+    );
+    if (cancelledBtn) syncPressed(cancelledBtn);
+  }
+}, { passive: true });
+
+keypadEl.addEventListener('touchend', (e) => {
+  const toDispatch = [];
+  for (const touch of e.changedTouches) {
+    const rec = touchTracker.get(touch.identifier);
+    if (!rec) continue;
+    const endBtn = keyBtnFor(document.elementFromPoint(touch.clientX, touch.clientY));
+    const res = touchTracker.end(
+      touch.identifier, touch.clientX, touch.clientY, endBtn, rec.btn.getBoundingClientRect()
+    );
+    if (res) {
+      syncPressed(res.btn);
+      if (res.fire) toDispatch.push(res.keyId);
+    }
+  }
+  for (const id of toDispatch) dispatch(id);
+}, { passive: true });
+
+keypadEl.addEventListener('touchcancel', (e) => {
+  for (const touch of e.changedTouches) {
+    const cancelledBtn = touchTracker.cancel(touch.identifier);
+    if (cancelledBtn) syncPressed(cancelledBtn);
+  }
+}, { passive: true });
+
+// If iOS backgrounds/suspends the PWA mid-swipe before delivering touchcancel,
+// drop any pending touches so they can never misfire on resume.
+const clearKeypadTouches = () => {
+  for (const btn of touchTracker.clearAll()) btn.classList.remove('pressed');
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearKeypadTouches(); });
+window.addEventListener('pagehide', clearKeypadTouches);
+window.addEventListener('blur', clearKeypadTouches);
+
 keypadEl.addEventListener('pointerdown', (e) => {
-  if (e.pointerType === 'touch') return;                       // handled by touchstart
+  if (e.pointerType === 'touch') return;                       // handled by touchstart/touchend
   if (e.pointerType === 'mouse' && e.button !== 0) return;     // ignore right/middle mouse
   const btn = keyBtnFor(e.target);
   if (btn) dispatch(btn.dataset.id);
