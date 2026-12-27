@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --bg: #000; --panel: #0a0a0a; --key: #1c1c1e; --key-num: #2a2a2c;
   --text: #fff; --muted: #8a8a8e; --yellow: #f5c518; --red: #ff453a;
   --blue: #0a84ff; --equals: #2a2a2c;
@@ -10,9 +11,15 @@ html, body { height: 100%; background: var(--bg); color: var(--text);
   font-family: -apple-system, system-ui, sans-serif; overflow: hidden; }
 #calc { display: flex; flex-direction: column; height: 100vh;
   max-width: 480px; margin: 0 auto; position: relative;
-  padding-bottom: env(safe-area-inset-bottom, 0px); }
+  padding-top: 44px; }
 
-#statusbar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; }
+/* Fixed, full-width, opaque #000 top bar: satisfies iOS 26+ WebKit's
+   fixed-color-extension rule so the system replaces its Liquid Glass
+   top scroll-edge blur scrim with solid #000 above DEG / EN / version. */
+#statusbar { position: fixed; top: 0; left: 0; right: 0; z-index: 5;
+  height: 44px; background-color: var(--bg);
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 max(14px, calc((100vw - 480px) / 2 + 14px)); }
 .badge { background: var(--blue); color: #fff; font-size: 12px; font-weight: 700;
   padding: 2px 8px; border-radius: 6px; letter-spacing: 1px; }
 .badge.rad { background: var(--red); }
@@ -60,7 +67,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text);
   font-size: 13px; letter-spacing: 1px; }
 /* 展开态：磁带变绝对定位覆盖层；隐藏当前输入条目（替代原隐藏 #inputbar） */
 #calc.tape-expanded #tape-scroll { position: absolute; left: 0; right: 0;
-  top: 0; z-index: 12; background: rgba(0,0,0,.96); }
+  top: 0; z-index: 12; background: var(--bg); }
 #calc.tape-expanded #tape-list .h-current { display: none; }
 
 #keypad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px;
@@ -114,18 +121,8 @@ html, body { height: 100%; background: var(--bg); color: var(--text);
    iOS :active; background-color preserves the history key's icon image). */
 .key.pressed, #keypad.shift-active .key.has-shift.pressed { background-color: #333; }
 
-/* Standalone PWA (iOS Home Screen): lift bottom-row keys (incl. centered EE)
-   above the Home Indicator swipe-up zone with a pure-black buffer. Without
-   viewport-fit=cover, env(safe-area-inset-bottom) can evaluate to 0px even
-   though the Home Indicator overlays the bottom edge. */
-@media (display-mode: standalone) {
-  #calc { padding-bottom: max(24px, env(safe-area-inset-bottom, 0px)); }
-  #keypad { padding-bottom: 1px; }
-  #update-banner { bottom: max(24px, env(safe-area-inset-bottom, 0px)); }
-}
-
 /* MATH panel (reuses the former history-panel overlay visual) */
-#math-panel { position: absolute; inset: 0; background: rgba(0,0,0,.96); z-index: 10;
+#math-panel { position: absolute; inset: 0; background: var(--bg); z-index: 10;
   display: flex; flex-direction: column; }
 .history-head { display: flex; justify-content: space-between; align-items: center;
   padding: 14px; border-bottom: 1px solid #222; }
