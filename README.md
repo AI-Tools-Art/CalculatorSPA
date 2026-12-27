@@ -41,7 +41,7 @@ Open `tests/test.html` in a browser (or `http://localhost:8000/tests/test.html`)
 
 ### Deploy to GitHub Pages
 
-Push to `master` — GitHub Actions auto-deploys the whole repo to Pages. All paths are relative, so subpath deployment needs no configuration.
+Push to `main` — GitHub Actions auto-deploys the whole repo to Pages. All paths are relative, so subpath deployment needs no configuration.
 
 Installed PWAs update automatically: every push stamps the commit SHA into the service-worker cache name (`calc-vN-<sha>`), the browser detects the byte diff and shows an in-app update banner. Real releases bump the human-readable version (`CACHE` in `sw.js` + the `#version` badge). The `v5/`–`v7/` directories are frozen rollback snapshots only, never boot targets.
 
@@ -86,7 +86,7 @@ python3 -m http.server 8000
 
 ### 部署到 GitHub Pages
 
-推送到 `master` 即自动部署（Actions 发布整仓库到 Pages），访问 `https://<用户名>.github.io/CalculatorSPA/`。所有路径均为相对路径，子路径部署无需改配置。
+推送到 `main` 即自动部署（Actions 发布整仓库到 Pages），访问 `https://ai-tools-art.github.io/CalculatorSPA/`。所有路径均为相对路径，子路径部署无需改配置。
 
 已安装的 PWA 会自动收到更新：每次推送都会把提交 SHA 盖进 service worker 缓存名（`calc-vN-<sha>`），浏览器检测到字节差异后弹出应用内「更新」横幅。正式发布时手动更新可读版本号（`sw.js` 的 `CACHE` 与 `#version` 徽标）。`v5/`–`v7/` 目录是冻结的回滚快照，仅作备份，不是启动入口。
 
@@ -133,7 +133,7 @@ python3 -m http.server 8000
 
 ### النشر على GitHub Pages
 
-ادفع التغييرات إلى `master`، وستنشر GitHub Actions المستودع كاملاً تلقائياً. جميع المسارات نسبية، لذا لا يتطلب النشر ضمن مسار فرعي أي إعداد.
+ادفع التغييرات إلى `main`، وستنشر GitHub Actions المستودع كاملاً تلقائياً. جميع المسارات نسبية، لذا لا يتطلب النشر ضمن مسار فرعي أي إعداد.
 
 تتحدث تطبيقات PWA المثبتة تلقائياً: كل عملية دفع تُلحق بصمة الالتزام (SHA) باسم ذاكرة service worker المؤقتة (`calc-vN-<sha>`)، وعند رصد المتصفح لاختلاف البايتات يظهر شعار تحديث داخل التطبيق. أما الإصدارات الرسمية فتُحدَّث صيغتها المقروءة (`CACHE` في `sw.js` وشارة `#version`). مجلدات `v5/`–`v7/` لقطات مجمّدة للتراجع فقط، وليست مداخل تشغيل.
 
@@ -180,7 +180,7 @@ Ouvrez `tests/test.html` dans un navigateur (ou `http://localhost:8000/tests/tes
 
 ### Déploiement sur GitHub Pages
 
-Poussez sur `master` — GitHub Actions déploie tout le dépôt automatiquement. Tous les chemins sont relatifs : aucun réglage n'est requis pour un déploiement en sous-chemin.
+Poussez sur `main` — GitHub Actions déploie tout le dépôt automatiquement. Tous les chemins sont relatifs : aucun réglage n'est requis pour un déploiement en sous-chemin.
 
 Les PWA installées se mettent à jour automatiquement : chaque poussée inscrit le SHA du commit dans le nom de cache du service worker (`calc-vN-<sha>`), le navigateur détecte la différence d'octets et affiche un bandeau de mise à jour dans l'app. Les vraies versions augmentent l'étiquette lisible (`CACHE` dans `sw.js` et le badge `#version`). Les répertoires `v5/`–`v7/` sont des instantanés figés, réservés au retour arrière.
 
@@ -225,7 +225,7 @@ python3 -m http.server 8000
 
 ### Развёртывание на GitHub Pages
 
-Пуш в `master` — GitHub Actions автоматически публикует весь репозиторий. Все пути относительные, поэтому размещение в подпути не требует настройки.
+Пуш в `main` — GitHub Actions автоматически публикует весь репозиторий. Все пути относительные, поэтому размещение в подпути не требует настройки.
 
 Установленные PWA обновляются сами: каждый пуш вписывает SHA коммита в имя кэша service worker (`calc-vN-<sha>`), браузер видит разницу байтов и показывает баннер обновления внутри приложения. Для настоящих релизов обновляется читаемая версия (`CACHE` в `sw.js` и бейдж `#version`). Каталоги `v5/`–`v7/` — замороженные снимки только для отката.
 
@@ -270,7 +270,7 @@ Abre `tests/test.html` en el navegador (o `http://localhost:8000/tests/test.html
 
 ### Despliegue en GitHub Pages
 
-Sube a `master`: GitHub Actions despliega todo el repositorio automáticamente. Todas las rutas son relativas, así que el despliegue en subruta no requiere configuración.
+Sube a `main`: GitHub Actions despliega todo el repositorio automáticamente. Todas las rutas son relativas, así que el despliegue en subruta no requiere configuración.
 
 Las PWA instaladas se actualizan solas: cada subida incrusta el SHA del commit en el nombre de la caché del service worker (`calc-vN-<sha>`), el navegador detecta el cambio de bytes y muestra un banner de actualización dentro de la app. En cada versión real se actualiza la etiqueta legible (`CACHE` en `sw.js` y la insignia `#version`). Los directorios `v5/`–`v7/` son instantáneas congeladas solo para revertir.
 
