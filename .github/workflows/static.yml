@@ -44,8 +44,8 @@ jobs:
           echo "GITHUB_SHA=${GITHUB_SHA}"
           echo "short SHA=${SHA}"
           perl -i -pe "s/const CACHE = \"calc-([a-z0-9]+)\";/const CACHE = \"calc-\$1-${SHA}\";/" sw.js
-          perl -i -pe "s|(<div id=\"version\" data-sha=\")dev(\")|\$1${SHA}\$2|" index.html
-          perl -i -pe "s|(<div id=\"version\" data-sha=\")dev(\")|\$1${SHA}\$2|" dev.html
+          perl -i -pe "s|(<div id=\"version\" data-sha=\")dev(\")|\${1}${SHA}\${2}|" index.html
+          perl -i -pe "s|(<div id=\"version\" data-sha=\")dev(\")|\${1}${SHA}\${2}|" dev.html
           echo "Stamped commit ${SHA}:"
           grep '^const CACHE' sw.js
           grep 'id="version"' index.html
